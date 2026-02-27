@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mind Reader - 100% Accuracy</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+            text-align: center;
+        }
+        h1 { color: #667eea; margin-bottom: 10px; font-size: 2.3em; }
+        .subtitle { color: #999; margin-bottom: 20px; }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        .info-box {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+            line-height: 1.8;
+        }
+        .question-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .stat-label { color: #999; font-size: 0.9em; }
+        .stat-value { color: #667eea; font-size: 1.8em; font-weight: bold; }
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 25px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 100px;
+        }
+        .btn-start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.1em;
+        }
+        .btn-start:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(102,126,234,0.4); }
+        .btn-yes { background: #4caf50; color: white; }
+        .btn-yes:hover { background: #45a049; }
+        .btn-no { background: #f44336; color: white; }
+        .btn-no:hover { background: #da190b; }
+        .result-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .big-number { font-size: 4em; font-weight: bold; color: #ffd700; margin: 20px 0; }
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+        .message.success { background: #e8f5e9; color: #2e7d32; }
+        .message.error { background: #ffebee; color: #c62828; }
+        .progress { background: #ddd; height: 8px; border-radius: 10px; overflow: hidden; margin: 20px 0; }
+        .progress-bar { background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); height: 100%; width: 0%; transition: width 0.3s; }
+        @keyframes bounce { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+        .win { animation: bounce 0.5s; }
+        .confetti {
+            position: fixed;
+            font-size: 2em;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔮 Mind Reader</h1>
+        <p class="subtitle">100% Accurate Number Guessing</p>
+
+        <!-- START SCREEN -->
+        <div class="screen active" id="start">
+            <div class="info-box">
+                <p><strong>✨ How to Play:</strong></p>
+                <p>1. Think of a number between 1 and 100</p>
+                <p>2. Answer YES/NO questions honestly</p>
+                <p>3. I will guess your exact number</p>
+                <p style="margin-top: 15px; color: #667eea;"><strong>Using binary search algorithm - Maximum 7 questions needed!</strong></p>
+            </div>
+            <button class="btn-start" id="startBtn" onclick="startGame()">START GAME</button>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div class="screen" id="game">
+            <div class="progress">
+                <div class="progress-bar" id="progress"></div>
+            </div>
+            <p style="color: #999; margin-bottom: 15px;">Question <span id="qNum">1</span> of 7</p>
+            <div class="question-box" id="question">Is your number greater than 50?</div>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-label">Possible Numbers</div>
+                    <div class="stat-value" id="possible">100</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Range</div>
+                    <div class="stat-value" id="range">1-100</div>
+                </div>
+            </div>
+            <div class="buttons">
+                <button class="btn-yes" onclick="answer(true)">YES ✓</button>
+                <button class="btn-no" onclick="answer(false)">NO ✗</button>
+            </div>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div class="screen" id="result">
+            <div class="result-box">
+                <p style="font-size: 3em; margin-bottom: 15px;">🔮</p>
+                <p style="font-size: 1.3em;">Your number is:</p>
+                <div class="big-number" id="finalGuess">50</div>
+                <p style="font-size: 1.2em;">✨ 100% CONFIDENT ✨</p>
+            </div>
+            <div id="resultMsg"></div>
+            <div class="buttons" style="margin-top: 20px;">
+                <button class="btn-yes" onclick="checkAnswer(true)">CORRECT! ✓</button>
+                <button class="btn-no" onclick="checkAnswer(false)">WRONG ✗</button>
+            </div>
+            <button class="btn-start" style="width: 100%; margin-top: 20px;" onclick="startGame()">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        let min = 1;
+        let max = 100;
+        let guess = 50;
+        let question = 0;
+        let correct = parseInt(localStorage.getItem('correct')) || 0;
+        let total = parseInt(localStorage.getItem('total')) || 0;
+
+        function show(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function startGame() {
+            console.log('Game started!');
+            min = 1;
+            max = 100;
+            guess = 50;
+            question = 0;
+            show('game');
+            askQuestion();
+        }
+
+        function askQuestion() {
+            guess = Math.floor((min + max) / 2);
+            console.log(`Q${question + 1}: Range [${min}, ${max}], Guess: ${guess}`);
+            
+            document.getElementById('question').textContent = `Is your number greater than ${guess}?`;
+            document.getElementById('qNum').textContent = question + 1;
+            document.getElementById('progress').style.width = ((question + 1) / 7 * 100) + '%';
+            document.getElementById('possible').textContent = (max - min + 1);
+            document.getElementById('range').textContent = min + '-' + max;
+        }
+
+        function answer(isYes) {
+            console.log(`Answer: ${isYes ? 'YES' : 'NO'}`);
+            
+            if (isYes) {
+                min = guess + 1;
+            } else {
+                max = guess;
+            }
+
+            question++;
+
+            if (question >= 7 || min === max) {
+                guess = min;
+                console.log(`Final guess: ${guess}`);
+                show('result');
+                document.getElementById('finalGuess').textContent = guess;
+            } else {
+                askQuestion();
+            }
+        }
+
+        function checkAnswer(isCorrect) {
+            console.log(`Result: ${isCorrect ? 'CORRECT' : 'WRONG'}`);
+            
+            if (isCorrect) {
+                createConfetti();
+                document.getElementById('finalGuess').classList.add('win');
+                document.getElementById('resultMsg').innerHTML = '<div class="message success">🎉 YES! I GUESSED IT RIGHT! 🎉</div>';
+                correct++;
+                localStorage.setItem('correct', correct);
+            } else {
+                document.getElementById('resultMsg').innerHTML = '<div class="message error">😅 Hmm, I was wrong! (You didn\'t answer honestly?)</div>';
+            }
+
+            total++;
+            localStorage.setItem('total', total);
+            
+            let acc = total > 0 ? Math.round(correct / total * 100) : 0;
+            console.log(`Score: ${correct}/${total} = ${acc}%`);
+        }
+
+        function createConfetti() {
+            const emojis = ['🎉', '✨', '🌟', '⭐', '🎊', '💫', '🎈', '🏆', '👑', '💎'];
+            for (let i = 0; i < 50; i++) {
+                let c = document.createElement('div');
+                c.classList.add('confetti');
+                c.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                c.style.left = Math.random() * 100 + '%';
+                c.style.top = '-20px';
+                c.style.animation = `fall ${2 + Math.random()}s linear forwards`;
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 3000);
+            }
+        }
+
+        // Add CSS animation for confetti
+        const style = document.createElement('style');
+        style.textContent = `@keyframes fall { to { transform: translateY(100vh) rotate(360deg); opacity: 0; } }`;
+        document.head.appendChild(style);
+
+        console.log('🔮 Mind Reader Loaded!');
+    </script>
+</body>
+</html>
